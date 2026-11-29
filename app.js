@@ -728,8 +728,12 @@
     let flights = [];
     let heightFlights = [];
 
+    // The layout viewport's height. visualViewport.height shrinks while the
+    // page is pinch-zoomed, so it is scaled back; otherwise zooming in would
+    // squash the card.
     function viewportHeight() {
-      return window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const vv = window.visualViewport;
+      return vv ? vv.height * (vv.scale || 1) : window.innerHeight;
     }
 
     function cancelMotion() {
@@ -830,7 +834,7 @@
       panel.classList.add("is-entering");
     }
 
-    function select(id, options) {
+    function select(id, options = {}) {
       const tab = tabs.find((item) => item.id === id);
       if (!tab || !panels[id]) return;
       mode = layoutMode();
@@ -884,8 +888,14 @@
 
       current = id;
       const hash = `#${tab.hash}`;
-      if (options.history === "push" && location.hash !== hash) history.pushState(null, "", hash);
-      if (options.history === "replace" && location.hash !== hash) history.replaceState(null, "", hash);
+      // Some embeds (sandboxed frames, about:srcdoc) refuse history changes;
+      // the tab still switches.
+      try {
+        if (options.history === "push" && location.hash !== hash) history.pushState(null, "", hash);
+        if (options.history === "replace" && location.hash !== hash) history.replaceState(null, "", hash);
+      } catch {
+        // address stays as it was
+      }
       document.title = id === "about" && title ? `${name || "Portfolio"} — ${title}` : `${name || "Portfolio"} — ${tab.label}`;
     }
 
@@ -918,12 +928,16 @@
     });
 
     let resizeTick = 0;
-    window.addEventListener("resize", () => {
+    const refit = () => {
       cancelAnimationFrame(resizeTick);
       resizeTick = requestAnimationFrame(() => {
         if (current) select(current, { animate: false, history: "none" });
       });
-    });
+    };
+    window.addEventListener("resize", refit);
+    // Phones resize the visual viewport (toolbars, keyboard) without always
+    // firing window resize.
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", refit);
 
     body.addEventListener("scroll", updateScrollHint, { passive: true });
 
