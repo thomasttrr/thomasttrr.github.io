@@ -412,9 +412,11 @@
       const form = el("form", { class: "contact-form", attrs: { action: FORM_ENDPOINT, method: "POST" } });
       const field = (labelText, control) =>
         el("label", { class: "field", children: [el("span", { class: "field-label", text: labelText }), control] });
-      const nameInput = el("input", { attrs: { type: "text", name: "name", autocomplete: "name", required: "" } });
-      const emailInput = el("input", { attrs: { type: "email", name: "email", autocomplete: "email", required: "", spellcheck: "false" } });
-      const messageInput = el("textarea", { attrs: { name: "message", rows: "4", required: "" } });
+      const nameInput = el("input", { attrs: { type: "text", name: "name", autocomplete: "name", required: "", maxlength: "120" } });
+      const emailInput = el("input", {
+        attrs: { type: "email", name: "email", autocomplete: "email", required: "", spellcheck: "false", maxlength: "254" },
+      });
+      const messageInput = el("textarea", { attrs: { name: "message", rows: "4", required: "", maxlength: "5000" } });
       const sendLabel = el("span", { text: "Send message" });
       const sendButton = el("button", { class: "btn btn-primary", attrs: { type: "submit" }, children: [sendLabel] });
       const status = el("p", { class: "form-status", attrs: { role: "status" } });
@@ -434,12 +436,61 @@
         typedHints(messageInput, ["Tell me about the role or project", "We have a role you might fit", "I have a project to discuss"]),
       ];
 
-      const setStatus = (kind, message) => {
+      // Each failure says what happened and offers LinkedIn as another way
+      // to get in touch.
+      const fallback = () =>
+        contact.linkedin
+          ? el("span", {
+              children: [
+                document.createTextNode(" Or "),
+                el("a", { text: "message me on LinkedIn", attrs: { href: contact.linkedin, ...newTab(contact.linkedin) } }),
+                document.createTextNode("."),
+                newTabNote(contact.linkedin),
+              ],
+            })
+          : null;
+      const setStatus = (kind, message, extra) => {
         status.className = kind ? `form-status is-${kind}` : "form-status";
         status.replaceChildren();
         if (!message) return;
-        status.append(kind === "success" ? ICONS.check() : ICONS.alert(), el("span", { text: message }));
+        status.append(kind === "success" ? ICONS.check() : ICONS.alert(), el("span", { text: message, children: [extra] }));
       };
+
+      // A half-written message survives a reload or an accidental tab
+      // switch (this browser tab only), and is cleared once it is sent.
+      const DRAFT_KEY = "portfolio-contact-draft";
+      const draftFields = [nameInput, emailInput, messageInput];
+      const saveDraft = () => {
+        try {
+          const draft = Object.fromEntries(draftFields.map((input) => [input.name, input.value]));
+          if (draftFields.some((input) => input.value)) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+          else sessionStorage.removeItem(DRAFT_KEY);
+        } catch {
+          // Storage can be off (private windows); the form works without it.
+        }
+      };
+      const clearDraft = () => {
+        try {
+          sessionStorage.removeItem(DRAFT_KEY);
+        } catch {
+          // nothing saved
+        }
+      };
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+        if (draft && typeof draft === "object") {
+          draftFields.forEach((input) => {
+            if (typeof draft[input.name] === "string") input.value = draft[input.name].slice(0, Number(input.maxLength) || 5000);
+          });
+        }
+      } catch {
+        // no usable draft
+      }
+      let draftTimer = 0;
+      form.addEventListener("input", () => {
+        window.clearTimeout(draftTimer);
+        draftTimer = window.setTimeout(saveDraft, 300);
+      });
 
       let sending = false;
       form.addEventListener("submit", async (event) => {
@@ -458,17 +509,26 @@
           const data = await response.json().catch(() => null);
           if (data && data.success) {
             form.reset();
-            hints.forEach((hint) => hint.start());
+            window.clearTimeout(draftTimer);
+            clearDraft();
+            if (wrap.classList.contains("is-open")) hints.forEach((hint) => hint.start());
             setStatus("success", "Message sent — thank you. I'll get back to you soon.");
+          } else if (data && typeof data.message === "string" && data.message.trim()) {
+            console.warn(`Contact form: the message service said no (HTTP ${response.status}): ${data.message}`);
+            setStatus("error", `Couldn't send: ${data.message.trim()}`, fallback());
           } else {
-            setStatus("error", "Something went wrong — please try again.");
+            console.warn(`Contact form: the message service answered HTTP ${response.status} without a result.`);
+            setStatus("error", `The message service had a problem (error ${response.status}). Please try again in a minute.`, fallback());
           }
         } catch (error) {
+          const timedOut = error && error.name === "AbortError";
+          console.warn(`Contact form: ${timedOut ? "no reply in time" : "could not reach the message service"}.`, error);
           setStatus(
             "error",
-            error && error.name === "AbortError"
-              ? "This is taking too long — check your connection and try again."
-              : "Could not send — check your connection and try again."
+            timedOut
+              ? "No reply after 15 seconds. Your message may still have gone through — wait a minute before sending it again."
+              : "Couldn't reach the message service. Check your connection and try again.",
+            fallback()
           );
         }
         window.clearTimeout(timer);
@@ -509,6 +569,15 @@
           motionOK() ? FORM_DURATION : 0
         );
       };
+      // The typed hints only run while someone can see them: form open,
+      // Contact showing, browser tab in front.
+      const syncHints = () => {
+        if (!wrap.classList.contains("is-open")) return;
+        const visible = !document.hidden && !panel.hidden;
+        hints.forEach((hint) => (visible ? hint.start() : hint.stop()));
+      };
+      document.addEventListener("visibilitychange", syncHints);
+      new MutationObserver(syncHints).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
       bar.addEventListener("click", () => setOpen(!wrap.classList.contains("is-open")));
       ctx.openForm = (options) => setOpen(true, options);
       emailNodes = [bar, wrap];
