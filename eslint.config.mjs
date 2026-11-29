@@ -2,7 +2,8 @@ import js from "@eslint/js";
 import globals from "globals";
 
 // The site is plain browser scripts (no bundler), loaded in this order:
-// settings.js, then app.js. Developer tooling is ES modules (*.mjs).
+// settings.js, then core.js, then app.js. Developer tooling is ES modules
+// (*.mjs).
 export default [
   { ignores: ["node_modules/", "test-results/", "playwright-report/", "blob-report/", "assets/"] },
   js.configs.recommended,
@@ -22,11 +23,22 @@ export default [
     rules: { "no-unused-vars": ["error", { varsIgnorePattern: "^SETTINGS$" }] },
   },
   {
+    // core.js runs in the browser (adds window.PortfolioCore) and in Node
+    // (module.exports), so it may only use what both have.
+    files: ["core.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: { URL: "readonly", module: "readonly" },
+    },
+    rules: { "no-implicit-globals": "error" },
+  },
+  {
     files: ["app.js"],
     languageOptions: {
       sourceType: "script",
       globals: { ...globals.browser, SETTINGS: "readonly" },
     },
+    rules: { "no-implicit-globals": "error" },
   },
   {
     files: ["**/*.mjs"],
