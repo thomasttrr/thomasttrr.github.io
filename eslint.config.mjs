@@ -18,7 +18,7 @@ export default [
     // The owner's content file. no-undef is what catches a value written
     // without quotes (photo: assets/portrait.jpg), which otherwise blanks
     // the page.
-    files: ["settings.js"],
+    files: ["settings.js", "tests/unit/fixtures/*.js"],
     languageOptions: { sourceType: "script", globals: {} },
     rules: { "no-unused-vars": ["error", { varsIgnorePattern: "^SETTINGS$" }] },
   },

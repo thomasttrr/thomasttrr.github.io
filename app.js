@@ -901,6 +901,64 @@
     }
   }
 
+  // What the inline script in index.html noticed about settings.js: it
+  // failed to load, or stopped at a line.
+  function settingsTrouble() {
+    const noted = Array.isArray(window.BOOT_ERRORS) ? window.BOOT_ERRORS : [];
+    const found = noted.find((item) => /(^|\/)settings\.js(\?|$)/.test(String(item.file || "").split("#")[0]));
+    if (!found) return SETTINGS_ERROR;
+    if (found.failedToLoad) return "Couldn't load settings.js. Check that settings.js sits next to index.html.";
+    // Chrome/Firefox: "assets is not defined"; Safari: "Can't find variable: assets".
+    const unquoted = /(\S+) is not defined|find variable: (\S+)/.exec(found.message || "");
+    if (unquoted) unquoted[1] = unquoted[1] || unquoted[2];
+    const what = unquoted
+      ? `${unquoted[1]} needs quotes around it — text values always go in quotes.`
+      : "This is usually a missing comma, quote or bracket on that line or the one before it.";
+    return `settings.js has a problem on line ${found.line}. ${what} Run npm run check:settings for the full list.`;
+  }
+
+  function wantsCheck() {
+    try {
+      return new URLSearchParams(location.search).has("check");
+    } catch {
+      return false;
+    }
+  }
+
+  // ?check (or any problem while working locally) shows the settings check
+  // on the page. The live site only notes problems in the console.
+  function reportIssues(issues) {
+    issues.forEach((issue) => console.warn(`settings.js → ${core.formatIssue(issue)}`));
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
+    if (!wantsCheck() && !(local && issues.length)) return;
+    const panel = el("aside", { class: "settings-check", attrs: { "aria-label": "Settings check" } });
+    const errors = issues.filter((issue) => issue.level === "error").length;
+    panel.append(
+      el("p", {
+        class: "settings-check-title",
+        text: issues.length
+          ? `Settings check: ${errors} error(s), ${issues.length - errors} warning(s) in settings.js`
+          : "Settings check: no problems in settings.js",
+      })
+    );
+    if (issues.length) {
+      panel.append(
+        el("ul", {
+          children: issues.map((issue) =>
+            el("li", {
+              class: `is-${issue.level}`,
+              children: [el("strong", { text: `${issue.where}: ` }), document.createTextNode(issue.message)],
+            })
+          ),
+        })
+      );
+    }
+    const close = el("button", { class: "settings-check-close", text: "Close", attrs: { type: "button" } });
+    close.addEventListener("click", () => panel.remove());
+    panel.append(close);
+    document.body.append(panel);
+  }
+
   function start() {
     if (!core) {
       showBoot(CORE_ERROR);
@@ -908,11 +966,13 @@
     }
     const raw = readSettings();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-      showBoot(SETTINGS_ERROR);
+      showBoot(settingsTrouble());
       return;
     }
     try {
-      boot(core.normalizeSettings(raw).model);
+      const { model, issues } = core.normalizeSettings(raw);
+      boot(model);
+      reportIssues(issues);
     } catch (error) {
       console.error(error);
       showBoot(BOOT_ERROR);
