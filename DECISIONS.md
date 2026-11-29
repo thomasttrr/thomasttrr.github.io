@@ -202,3 +202,34 @@ borders so they print even with background graphics off.
   the system mono stack (Cascadia / SF Mono / Menlo / Consolas) is fine.
 - **Lighthouse.** Not run (no CLI available offline); page weight and
   behaviour were checked by hand instead.
+
+## v2 — `feat/autonomous-v2-upgrade`
+
+What changed, and why:
+
+- **One set of rules for settings.** `core.js` reads `settings.js` once
+  (`normalizeSettings`) and lists every problem with where it is. The
+  page, the `npm run check:settings` command and the tests all use it, so
+  they can't disagree. The rendered page was compared before and after:
+  identical HTML in Chromium and WebKit.
+- **Never a blank page.** A missing quote or comma in `settings.js` now
+  shows "problem on line N" on the page; `?check` lists everything else
+  (typos with a suggested fix, unsafe or broken links, files that don't
+  exist, an email address or phone number written into the file).
+- **Stricter links.** Backslashes and control characters are refused —
+  browsers rewrite them, which is how `/\evil.example` became an
+  off-site link.
+- **Contact form.** Each failure says what happened (refused, server
+  error, no connection, no reply in 15 s — which may still have sent),
+  with LinkedIn as a fallback. Drafts survive a reload. The typed hints
+  stop when nobody can see them; they used to run forever.
+- **Layout.** Windows under 640px tall use the card layout, because the
+  side-by-side left column didn't fit and the page scrolled. Pinch zoom
+  no longer squashes the card. No sideways scrollbar while panels slide.
+- **Resume on About.** Recruiters get it from the first screen.
+- **Checks.** ESLint, Node unit tests, Playwright tests in Chromium and
+  WebKit, and a GitHub Actions workflow. None of it is published.
+
+Considered and not done: a bundler or framework (a static site with no
+build step is simpler to own); a service worker (stale caches on a
+portfolio cost more than offline support gains).
