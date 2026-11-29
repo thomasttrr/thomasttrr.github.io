@@ -159,7 +159,7 @@ function handle(href) {
   try {
     const parts = new URL(href).pathname.split("/").filter(Boolean);
     return parts.length ? parts[parts.length - 1] : "";
-  } catch (error) {
+  } catch {
     return "";
   }
 }

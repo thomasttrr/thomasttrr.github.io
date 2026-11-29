@@ -1,0 +1,17 @@
+# GitHub Pages settings.
+# The site is index.html, settings.js, app.js, styles.css, favicon.svg and
+# assets/. Everything listed here stays in the repository but is not
+# published to https://thomasttrr.github.io (developer checks and notes).
+exclude:
+  - node_modules
+  - package.json
+  - package-lock.json
+  - eslint.config.mjs
+  - playwright.config.mjs
+  - scripts
+  - tests
+  - test-results
+  - playwright-report
+  - README.md
+  - DECISIONS.md
+  - DEVELOPMENT.md
