@@ -69,3 +69,13 @@ for (const [size, layout] of [
     expect(pageErrors).toEqual([]);
   });
 }
+
+test("About offers the resume as a download", async ({ page, request }) => {
+  await openSite(page);
+  const link = page.locator("#panel-about").getByRole("link", { name: "Resume" });
+  await expect(link).toHaveAttribute("download", "");
+  const href = await link.getAttribute("href");
+  const response = await request.get(href);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("pdf");
+});

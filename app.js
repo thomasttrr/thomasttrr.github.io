@@ -137,6 +137,7 @@
     external: () => svg('<path d="M7 17 17 7"/><path d="M8.5 7H17v8.5"/>'),
     arrow: () => svg('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'),
     check: () => svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    download: () => svg('<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>'),
     alert: () => svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/>'),
     linkedin: () =>
       svg(
@@ -264,6 +265,17 @@
           class: "btn btn-secondary",
           attrs: { href: github, ...newTab(github) },
           children: [ICONS.github(), el("span", { text: "GitHub" }), newTabNote(github)],
+        })
+      );
+    }
+    // Recruiters usually want the resume first: one click from the first tab.
+    const resume = model.contact.resume;
+    if (resume) {
+      next.append(
+        el("a", {
+          class: "btn btn-secondary",
+          attrs: { href: resume, download: "" },
+          children: [ICONS.download(), el("span", { text: "Resume" })],
         })
       );
     }
