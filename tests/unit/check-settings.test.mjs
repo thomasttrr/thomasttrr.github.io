@@ -53,10 +53,10 @@ test("GitHub annotations carry the file and line", () => {
 
 test("the command exits 0 on the real file and 1 on a broken one", () => {
   const script = fileURLToPath(new URL("../../scripts/check-settings.mjs", import.meta.url));
-  const ok = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: "utf8" });
+  const ok = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "" } });
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /no problems found/);
-  const broken = spawnSync(process.execPath, [script, "tests/unit/fixtures/broken-settings.js"], { cwd: ROOT, encoding: "utf8" });
+  const broken = spawnSync(process.execPath, [script, "tests/unit/fixtures/broken-settings.js"], { cwd: ROOT, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "" } });
   assert.equal(broken.status, 1, broken.stderr);
   assert.match(broken.stdout, /broken-settings|settings\.js:\d+:\d+\s+error/);
 });
