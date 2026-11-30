@@ -438,6 +438,8 @@ a {
 .card-body {
   min-height: 0;
   overflow: auto;
+  /* Panels slide in sideways; that must never show a sideways scrollbar. */
+  overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 0.28) transparent;
   overscroll-behavior: contain;
@@ -1318,7 +1320,7 @@ a.contact-row {
    the numbered nav) on the left, the open section on the right. It hangs
    from a fixed top edge, so the nav never moves when the right side grows
    or shrinks between sections. */
-@media (min-width: 800px) and (min-height: 600px) {
+@media (min-width: 800px) and (min-height: 640px) {
   :root {
     --layout: split;
     --page-pad: 24px;
@@ -1903,7 +1905,7 @@ body::after {
   border-radius: 10px;
 }
 
-@media (min-width: 800px) and (min-height: 600px) {
+@media (min-width: 800px) and (min-height: 640px) {
   .name {
     font-size: 27px;
   }
@@ -1918,7 +1920,7 @@ body::after {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 480px), (max-height: 540px) {
   .tablist {
     border-radius: 14px;
     -webkit-backdrop-filter: none;
@@ -1975,7 +1977,9 @@ body::after {
 
   /* Linked rows tint their arrow green on hover or keyboard focus. */
   .row-arrow {
-    transition: color 200ms var(--ease);
+    transition:
+      transform 220ms var(--ease),
+      color 200ms var(--ease);
   }
 
   a.row:hover .row-arrow,
@@ -1983,3 +1987,38 @@ body::after {
     color: var(--live);
   }
 }
+
+/* Settings check (?check, or local problems): a fixed panel listing what
+   core.js found wrong in settings.js. Never printed. */
+.settings-check {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(60vh, 480px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: #141417;
+  color: #f2f2f3;
+  font: 13px/1.45 inherit;
+  font-family: inherit;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.settings-check-title { margin: 0 0 8px; font-weight: 600; }
+.settings-check ul { margin: 0 0 10px; padding-left: 18px; }
+.settings-check li { margin: 0 0 6px; }
+.settings-check li.is-error::marker { color: var(--danger); }
+.settings-check li.is-warning::marker { color: #f5c26b; }
+.settings-check-close {
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+@media print { .settings-check { display: none; } }

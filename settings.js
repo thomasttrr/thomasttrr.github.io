@@ -10,6 +10,9 @@
 // - Items show in the order you list them.
 // - Keep a comma between items. A comma after the last item is fine.
 // - Save this file, then refresh the page.
+// - To check your edits, open the page with ?check at the end of the
+//   address (for example https://thomasttrr.github.io/?check). It lists
+//   anything here that is hidden or looks wrong, and where it is.
 //
 // Your phone number is not in this file on purpose. Leave it that way.
 // Link previews (LinkedIn, iMessage, Slack) are the exception: those few

@@ -37,7 +37,27 @@
       <p class="boot">This page needs JavaScript to show the profile card. Turn JavaScript on, then refresh.</p>
     </noscript>
   </main>
+  <script>
+    // Notes any script that fails to load or stops with an error (with its
+    // line), so the page can say what broke instead of staying blank.
+    window.BOOT_ERRORS = [];
+    addEventListener("error", function (event) {
+      var target = event.target;
+      if (target && target.tagName === "SCRIPT") {
+        BOOT_ERRORS.push({ file: target.getAttribute("src"), failedToLoad: true });
+      } else if (event.filename) {
+        BOOT_ERRORS.push({ file: event.filename, line: event.lineno, column: event.colno, message: event.message });
+      }
+    }, true);
+    addEventListener("load", function () {
+      var app = document.getElementById("app");
+      if (app && !app.querySelector(".card, .boot")) {
+        app.innerHTML = '<p class="boot" role="alert">The page couldn’t start. Press F12, then open Console, to see why.</p>';
+      }
+    });
+  </script>
   <script src="settings.js" defer></script>
+  <script src="core.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

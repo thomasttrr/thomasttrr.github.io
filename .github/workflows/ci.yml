@@ -1,0 +1,52 @@
+# Checks every push and pull request: settings.js, lint, unit tests, and
+# browser tests in Chromium and WebKit. GitHub Pages deploys separately;
+# this workflow never publishes anything.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Problems show as notes on the right lines of settings.js.
+      - name: Check settings.js
+        run: node scripts/check-settings.mjs --github
+
+      - run: npm run lint
+
+      - run: npm run test:unit
+
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - run: npm run test:e2e
+
+      - name: Keep the browser test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
