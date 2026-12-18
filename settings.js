@@ -34,7 +34,7 @@ const SETTINGS = {
   about: [
     "Since 2018, my job has been checking work before it ships: print files, machines, and consumer tech. I catch errors early, follow specs exactly, train teammates, and help automate the work.",
 
-    "Now I want to do the same work for AI: rate answers, spot wrong facts, and follow scoring guides the same way every time. I build AI tools in my own time, and I’m currently taking Google and DeepLearning.AI courses.",
+    "Now I want to do the same work for AI: rate answers, spot wrong facts, and follow scoring guides the same way every time. I build AI tools in my own time, and I’m currently taking Google and DeepLearning.AI courses. In 2026 I made 893 Vercel deployments, top 5% of deployers, and my sites served 284k requests.",
   ],
 
   skills: [
